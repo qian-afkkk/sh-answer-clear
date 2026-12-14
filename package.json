@@ -1,0 +1,53 @@
+{
+  "name": "sh-answer-clear",
+  "version": "0.1.0",
+  "description": "Direct-answer efficiency guard for DeepSeek Harness: auto Q&A/Dev routing, anti-decay answer slot contract, anti-blind-scan guard, and layered soft timeouts.",
+  "author": "qian-afkkk",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qian-afkkk/sh-answer-clear.git"
+  },
+  "homepage": "https://github.com/qian-afkkk/sh-answer-clear#readme",
+  "bugs": {
+    "url": "https://github.com/qian-afkkk/sh-answer-clear/issues"
+  },
+  "type": "module",
+  "icon": "icon.svg",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "cordis",
+    "qa",
+    "efficiency"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.0"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

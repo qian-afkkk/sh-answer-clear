@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Answer Clear (sh-answer-clear)",
+    "description": "Direct-answer efficiency guard for DSH: automatic Q&A vs Dev routing, anti-decay answer slot contract, anti-blind-scan guard, and layered soft timeouts.",
+    "detail": "README.md"
+  }
+}

@@ -1,0 +1,10 @@
+- insert:
+    - id: sh-answer-clear
+      name: sh-answer-clear
+      config:
+        enabled: true
+        qaSoftStepLimit: 4
+        searchTimeoutMs: 12000
+        fetchTimeoutMs: 25000
+        autoQaReasoningEffort: low
+        extraBroadDirs: []
