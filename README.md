@@ -21,23 +21,34 @@
 
 ## 安装
 
-### 方式一：通过 DSH 插件市场 / npm 安装
+### 方式一：通过 GitHub Release 安装（推荐，无需 npm 即可使用）
 
-在 DSH 插件管理中搜索 `sh-answer-clear` 安装，或在当前 profile 目录执行：
-
-```bash
-pnpm add sh-answer-clear
-```
-
-并在 profile 的 `package.json` 的 `dsh.profile.bundles` 中加入 `"sh-answer-clear"`，重启 DSH 即可生效。
-
-### 方式二：本地链接安装
+在终端运行（将 `desktop` 替换为你实际的 profile 名称）：
 
 ```bash
-# 在 profile 的 package.json 中添加：
-# dependencies: { "sh-answer-clear": "link:/path/to/sh-answer-clear" }
-# dsh.profile.bundles: [ ..., "sh-answer-clear" ]
+dsh plugin --profile desktop add https://github.com/qian-afkkk/sh-answer-clear/releases/download/v0.1.0/sh-answer-clear-0.1.0.tgz
 ```
+
+然后在 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles` 中加入 `"sh-answer-clear"`，重启 DSH 即可生效。
+
+### 方式二：直接从 GitHub 仓库安装
+
+```bash
+dsh plugin --profile desktop add github:qian-afkkk/sh-answer-clear
+```
+
+同样在 `dsh.profile.bundles` 中加入 `"sh-answer-clear"`，重启 DSH 生效。
+
+### 方式三：本地克隆安装（适合二次修改）
+
+```bash
+git clone https://github.com/qian-afkkk/sh-answer-clear.git
+dsh plugin --profile desktop add link:./sh-answer-clear
+```
+
+在 `dsh.profile.bundles` 中加入 `"sh-answer-clear"`，重启 DSH 生效。
+
+> 若后续同步发布到 npm / DSH 插件广场，也可以在插件广场直接搜索 `sh-answer-clear` 一键安装。
 
 ## 可选配置
 
