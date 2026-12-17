@@ -15,6 +15,9 @@ assert.deepEqual(classifyIntent('能不能帮我改一下这个文件的报错�
 assert.deepEqual(classifyIntent('做一个牛顿第二定律实验'), { mode: 'dev', subType: 'dev', explicit: false })
 assert.deepEqual(classifyIntent('只回答：帮我修改这个配置是什么意思'), { mode: 'qa', subType: 'general', explicit: true })
 assert.deepEqual(classifyIntent('直接改：dsh-deck-bridge 干嘛用'), { mode: 'dev', subType: 'dev', explicit: true })
+assert.deepEqual(classifyIntent('你不是说SDXL / Anima / 本地 Qwen-Edit 2511 都加载不了'), { mode: 'qa', subType: 'clarify', explicit: false })
+assert.deepEqual(classifyIntent('用不了对吗'), { mode: 'qa', subType: 'clarify', explicit: false })
+assert.deepEqual(classifyIntent('你不就是说VNCCS节点没法和本地模型配合使用吗'), { mode: 'qa', subType: 'clarify', explicit: false })
 
 // 2. Anti-blind-scan tests (built-in cross-platform roots + extraBroadDirs)
 assert.equal(isUnboundedBroadScan("find ~ -name '*deck*'"), true)
@@ -123,5 +126,34 @@ const execBuild = { name: 'bash', arguments: { command: 'pnpm run build' }, sign
 const resBuild = await handlers.get('tools/execute')[0](execBuild, async () => ({ content: [{ type: 'text', text: 'built' }], isError: false }))
 assert.equal(resBuild.isError, false)
 assert.equal(execBuild.signal, upstreamAc.signal)
+
+// 5. Clarify subType + disabled autoQaReasoningEffort test
+const handlers2 = new Map()
+const ctx2 = {
+  systemPrompt: { section() {} },
+  on(event, fn) {
+    if (!handlers2.has(event)) handlers2.set(event, [])
+    handlers2.get(event).push(fn)
+  },
+}
+apply(ctx2, { autoQaReasoningEffort: '' })
+
+let sel2 = { provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'high' }
+const agent2 = {
+  model: {
+    current: () => ({ ...sel2 }),
+    select: (next) => { sel2 = { ...next } },
+  },
+}
+const clarifyMsg = { role: 'user', content: [{ type: 'text', text: '你不是说本地模型都加载不了' }], source: { kind: 'user' } }
+handlers2.get('agent/inbox/claimed')[0]({ agent: agent2, message: clarifyMsg, turn: 1 })
+assert.equal(sel2.reasoningEffort, 'high')
+
+const dClarify = await handlers2.get('agent/pre-step')[0](
+  { agent: agent2, messages: [clarifyMsg], turn: 1, step: 1, signal: new AbortController().signal },
+  async () => ({ kind: 'enter', messages: [clarifyMsg] }),
+)
+assert.equal(dClarify.messages.length, 2)
+assert.match(dClarify.messages[1].content[0].text, /澄清\/核对/)
 
 console.log('ALL TESTS PASSED')

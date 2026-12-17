@@ -1,6 +1,6 @@
 {
   "name": "sh-answer-clear",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Direct-answer efficiency guard for DeepSeek Harness: auto Q&A/Dev routing, anti-decay answer slot contract, anti-blind-scan guard, and layered soft timeouts.",
   "author": "qian-afkkk",
   "license": "MIT",

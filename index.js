@@ -19,6 +19,9 @@ const SOFT_TIMEOUT_CODE = 'SH_ANSWER_CLEAR_SOFT_TIMEOUT'
 const SYSTEM_CONTRACT = [
   '## 回答效率与输出契约（硬规则）',
   '- 问「X 用来干嘛 / 装了能做什么 / 有什么用 / 是什么」时，第 1 句必须按 `[在哪装/谁用] → [能干成什么事] + [对当前设备有没有用]` 直接给结论。未追问前禁止以打包结构（bundle/组合包/架构拆分）开头，禁止列子模块表、版本号、仓库名或源码细节。',
+  '- 问「能不能用 / 用不了对吗 / 你不是说……」时，第 1 句必须直接定性并拆清对象（例如 `能：A；不能：B` 或 `不是，实际是：A 能用，B 不能用`），严禁用「并不是全部都不能……」这类双重否定或防御式转折开头。',
+  '- 涉及多个易混淆组件（如节点 vs LoRA vs 底模、本地模型 vs 外部包）时，每个分句必须写明完整对象名，禁止共用同一简称，禁止把「某组件不兼容」省写成听起来像「本地模型不能用」的歧义句。',
+  '- 清晰优先于极限省字：允许比最短多写 1–2 句把主语、边界和前提说白，禁止为了凑短省略主语或堆砌括号。',
   '- 涉及两端交互（电脑 / 手机 / 服务端 / 客户端）必须用单向表述 `A 控制 B`，落笔前先核对入口代码或配置，禁止含糊简称导致方向写反。',
   '- 纯疑问句默认走只读快查，拿到核心事实立即回答，不写技术报告；出现明确改动动作（改/写/修/加/部署/导出）才进开发流程。',
   '- 查插件/工具用途优先按 `本地配置或 catalog → 入口源码/README` 顺序查；禁止对家目录、根目录或大工作区父目录做无范围全盘 `grep`/`find`。',
@@ -36,9 +39,11 @@ const WRITE_TOOLS = new Set([
 const EXPLICIT_QA_RE = /^\s*(?:(?:只回答|直接答|直接回答)(?:[\s:：,，]|$)|\/ask(?:\s|$))/i
 const EXPLICIT_DEV_RE = /^\s*(?:(?:直接改|直接做|进入开发)(?:[\s:：,，]|$)|\/dev(?:\s|$))/i
 
-const DEV_ACTION_RE = /(修改|改动|改一下|改下|改掉|改成|编写|写一个|写个|重写|新增|加一个|加个|添加|修复|修一下|修好|调试|重构|删除|删掉|创建|新建|生成|导出|部署|安装到|帮我装|卸载|配置一下|升级|回滚|提交|合并|打包|构建|跑一下|运行一下|做一个|做个|实现|优化|迁移|把.{1,24}改成|\b(fix|edit|write|create|refactor|implement|install|uninstall|deploy|build|migrate|update|modify|patch|delete|remove|add a|make a)\b)/i
+const DEV_ACTION_RE = /(修改|改动|改一下|改下|改掉|改成|编写|写一个|写个|重写|新增|加一个|加个|添加|修复|修一下|修好|调试|重构|删除|删掉|创建|新建|生成|导出|部署|安装到|帮我装|卸载|配置一下|升级|回滚|提交|合并|打包|构建|跑一下|运行一下|做一个|做个|实现|优化|迁移|把.{1,24}改成|(?<![-/])\b(fix|edit|write|create|refactor|implement|install|uninstall|deploy|build|migrate|update|modify|patch|delete|remove|add a|make a)\b)/i
 
 const PURPOSE_QA_RE = /(用来干嘛|干嘛用|干嘛的|干嘛|能做什么|能干什么|能干嘛|有什么用|有啥用|什么用|干什么用|干什么|是干啥|干啥|作用是|是做什么|做什么用|装了能|安装了能|用来做什么|\bwhat(?:'s|\s+is|\s+are|\s+does)\b.{0,40}\b(for|do|used for)\b)/i
+
+const CLARIFY_QA_RE = /(你不是说|你不就是说|用不了对吗|不能用对吗|就是说.{0,20}(不能|用不了|没法)|那不就是|也就是说|到底能|到底行不行|说人话|听不懂|没听懂|意思是.{0,20}吗)/i
 
 const GENERAL_QA_RE = /(是什么|是啥|能不能|是不是|可不可以|有没有|为什么|为啥|怎么回事|怎么区分|怎么用|区别|哪个好|对不对|有用吗|行不行|是否|吗[？?]?$|[？?]$|\b(can it|does it|is it|why does|how does|difference between)\b)/i
 
@@ -87,11 +92,18 @@ export function classifyIntent(rawText) {
   if (!text) return { mode: 'dev', subType: 'empty', explicit: false }
 
   if (EXPLICIT_QA_RE.test(text)) {
-    const subType = PURPOSE_QA_RE.test(text) ? 'purpose' : 'general'
+    const subType = PURPOSE_QA_RE.test(text)
+      ? 'purpose'
+      : CLARIFY_QA_RE.test(text)
+        ? 'clarify'
+        : 'general'
     return { mode: 'qa', subType, explicit: true }
   }
   if (EXPLICIT_DEV_RE.test(text)) {
     return { mode: 'dev', subType: 'dev', explicit: true }
+  }
+  if (CLARIFY_QA_RE.test(text)) {
+    return { mode: 'qa', subType: 'clarify', explicit: false }
   }
   if (DEV_ACTION_RE.test(text)) {
     return { mode: 'dev', subType: 'dev', explicit: false }
@@ -241,12 +253,24 @@ function buildQaStepReminder(state, step, qaSoftStepLimit) {
         ].join('\n'),
       }
     }
+    if (state.subType === 'clarify') {
+      return {
+        summary: 'QA clarify-answer contract',
+        text: [
+          '[问答路由：澄清/核对]',
+          '1) 第 1 句必须直接定性并拆清对象，写成「不是/是的，实际是：A 能用，B 不能用」；严禁用「并不是全部都不能…」等双重否定开头。',
+          '2) 每个分句写清完整主语名称（例如「节点」「LoRA」「底模」分开写），禁止混用简称、禁止省主语。',
+          '3) 说人话，清晰优先于极限省字；拿到事实直接回复，不绕弯。',
+        ].join('\n'),
+      }
+    }
     return {
       summary: 'QA direct-answer contract',
       text: [
         '[问答路由：直接问答]',
         '1) 首句直接回答用户核心问句本身，再补 1–3 行关键依据；不科普背景或实现原理。',
-        `2) 本轮只读快查，目标 ≤${qaSoftStepLimit} 步完成，拿到结论立刻回复。`,
+        '2) 涉及多个组件或条件时写清各自全称与「能：… / 不能：…」边界，禁止省主语、混用简称或双重否定；清晰优先于极限省字。',
+        `3) 本轮只读快查，目标 ≤${qaSoftStepLimit} 步完成，拿到结论立刻回复。`,
       ].join('\n'),
     }
   }

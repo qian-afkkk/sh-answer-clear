@@ -8,10 +8,10 @@
 
 ## 核心能力
 
-1. **System Prompt 级硬契约**：将“直白用途槽位”与“多端交互方向核对（`A 控制 B`）”直接注册到系统提示词，不再被 `AGENTS.md` 的弱提醒权重压过。
-2. **自动问答 / 开发分流（零手动切换）**：
-   - 纯疑问句自动走**问答轨**（DeepSeek 模型自动将 `reasoningEffort` 从 `high/max` 降为 `low` 提速）。
-   - 含明确改动动作（改 / 写 / 修 / 加 / 部署 / 导出等）走**开发轨**，自动恢复原有 `reasoningEffort`。
+1. **System Prompt 级硬契约**：将“直白用途槽位”“能/不能二元拆清与禁双重否定”“主语完整禁简称混用”与“多端交互方向核对（`A 控制 B`）”直接注册到系统提示词，不再被 `AGENTS.md` 的弱提醒权重压过。
+2. **自动问答 / 澄清 / 开发分流（零手动切换）**：
+   - 纯疑问句自动走**问答轨**；「你不是说 / 用不了对吗 / 说人话」类追问自动走**澄清轨**，强制第一句二元定性并拆清组件对象。
+   - 含明确改动动作（改 / 写 / 修 / 加 / 部署 / 导出等）走**开发轨**（修复 `Qwen-Edit` 等带连字符产品名误触发 `edit` 动作词的问题），自动恢复原有 `reasoningEffort`。
    - 问答轨一旦触发写文件工具，自动无缝升级回开发轨。
    - 支持手动前缀覆盖：`只回答：...`（或 `/ask`）、`直接改：...`（或 `/dev`）。
 3. **防长上下文规则衰减（Pre-Step 尾注）**：在问答轮的每一步工具调用之后，把短契约锚定在上下文最末尾，防止跑完多轮工具输出后忘记直答原则；超过软步数上限（默认 4 步）自动提醒收口。
@@ -26,7 +26,7 @@
 在终端运行（将 `desktop` 替换为你实际的 profile 名称）：
 
 ```bash
-dsh plugin --profile desktop add https://github.com/qian-afkkk/sh-answer-clear/releases/download/v0.1.0/sh-answer-clear-0.1.0.tgz
+dsh plugin --profile desktop add https://github.com/qian-afkkk/sh-answer-clear/releases/download/v0.1.1/sh-answer-clear-0.1.1.tgz
 ```
 
 然后在 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles` 中加入 `"sh-answer-clear"`，重启 DSH 即可生效。
